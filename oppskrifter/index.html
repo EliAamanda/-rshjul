@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eli sine favoritter</title>
-<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Tekst og bilder fra nettsider og andre apper kan importeres, og Claude kan hente ut og skrive om oppskrifter, for eksempel oversette eller gjøre dem vegetariske. Livlig kastanjebrun toppstripe med klare blå knapper og detaljer, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
+<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Lenker til oppskriftssider, tekst og bilder fra nettsider og andre apper kan importeres, og Claude kan hente ut og skrive om oppskrifter, for eksempel oversette eller gjøre dem vegetariske. Livlig kastanjebrun toppstripe med klare blå knapper og detaljer, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -361,6 +361,14 @@ function renderImport(){
   $('#pane').innerHTML=`<button class="ghost back" type="button" data-act="cancel">← Avbryt</button>
   <div class="imp">
    <h2 style="font-size:clamp(30px,4vw,44px)">Importer oppskrifter</h2>
+   ${window.claude?`<p class="note" style="margin:0">Henting fra lenke virker ikke inne i Claude, fordi siden ikke får lov til å kontakte andre nettsteder herfra. Bruk <a href="https://eliaamanda.github.io/-rshjul/" target="_blank" rel="noopener">GitHub-versjonen</a> for det, eller kopier teksten fra oppskriftssiden og lim den inn under.</p>`:`<div class="ai"><h3>Hent fra lenke</h3>
+    <form id="urlForm" style="display:flex;flex-wrap:wrap;gap:10px;max-width:none">
+     <input id="impUrl" type="text" inputmode="url" autocomplete="url" placeholder="https://www.matprat.no/oppskrifter/…" aria-label="Lenke til oppskrift" value="${esc(urlVal)}" style="flex:1 1 260px">
+     <button class="pri" type="submit" id="urlGo"${urlBusy?' disabled':''}>${urlBusy?'Henter …':'Hent oppskrift'}</button>
+    </form>
+    <span id="urlMsg" class="${urlBusy?'busy':'err'}">${esc(urlMsg)}</span>
+    <p class="hint" style="margin:0">Lim inn lenken til en oppskriftsside. Siden går via en åpen hentetjeneste, fordi nettlesere ikke lar en side lese andre nettsteder direkte.</p>
+   </div>`}
    <p class="hint" style="margin:0;font-size:16px">Kopier fra Microsoft To Do, Notater, e-post eller en nettside og lim inn her. Første linje blir navnet. Linjer som «Ingredienser» og «Fremgangsmåte» sorterer resten; uten dem gjetter siden ut fra mengder og setninger. Flere oppskrifter skilles med en tom linje før navnet, eller med en linje med ---. Sjekk forhåndsvisningen før du lagrer.</p>
    <label>Tekst<textarea id="impTxt" rows="12" placeholder="Lasagne&#10;Porsjoner: 4&#10;Ingredienser&#10;400 g kjøttdeig&#10;1 boks hakkede tomater&#10;Fremgangsmåte&#10;Brun kjøttdeigen.&#10;Lag lag med plater og saus.&#10;&#10;&#10;Pannekaker&#10;…">${esc(impText)}</textarea></label>
    <label>Eller velg en tekstfil<input id="impFile" type="file" accept=".txt,.md,text/plain"></label>
@@ -391,6 +399,91 @@ function setMsg(m,busy){aiMsg=m;aiBusy=!!busy;const e=$('#aiMsg');if(e){e.textCo
   for(const b of document.querySelectorAll('[data-act=aiimp],[data-act=rwgo]')){b.disabled=!!busy;b.textContent=busy?(b.dataset.act==='aiimp'?'Claude leser …':'Claude skriver …'):(b.dataset.act==='aiimp'?'Les og skriv om':'Skriv om')}}
 const clean=x=>({t:String(x.t||'').trim(),cat:CATS.includes(x.cat)?x.cat:guessCat(String(x.t||'')),srv:Math.max(0,Math.round(+x.srv||0)),tid:String(x.tid||''),ing:String(x.ing||'').trim(),steg:String(x.steg||'').replace(/^\s*\d+[.)]\s*/gm,'').trim(),notat:String(x.notat||'').trim(),kilde:String(x.kilde||''),fav:false});
 function aiErr(e){return e&&e.code==='rate_limited'?'Claude er opptatt akkurat nå. Prøv igjen om litt.':e&&e.code==='not_granted'?'Claude fikk ikke lov her.':'Det gikk ikke: '+(e&&e.message||'ukjent feil')}
+/* ---------- hent fra lenke ---------- */
+let urlVal='', urlBusy=false, urlMsg='';
+const PROXIES=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)];
+async function grab(url,ms){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms||12000);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(t)}
+}
+const txt=v=>{const d=new DOMParser().parseFromString('<body>'+String(v??''),'text/html');return (d.body.textContent||'').replace(/\s+/g,' ').trim()};
+function dur(v){
+  const m=String(v||'').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i); if(!m||!m[0].length||m[0]==='P')return txt(v);
+  let h=(+m[1]||0)*24+(+m[2]||0), mi=+m[3]||0; if(mi>=60){h+=Math.floor(mi/60);mi%=60}
+  return [h?h+' t':'',mi?mi+' min':''].filter(Boolean).join(' ');
+}
+const CATMAP={middag:'Middag',hovedrett:'Middag','main course':'Middag',dinner:'Middag',frokost:'Frokost',breakfast:'Frokost',brunsj:'Frokost',lunsj:'Lunsj',lunch:'Lunsj',suppe:'Suppe',soup:'Suppe',salat:'Salat',salad:'Salat',bakst:'Bakst',baking:'Bakst',brød:'Bakst',bread:'Bakst',kaker:'Dessert',kake:'Dessert',dessert:'Dessert',drikke:'Drikke',drink:'Drikke',drinks:'Drikke',tilbehør:'Tilbehør','side dish':'Tilbehør',saus:'Tilbehør',jul:'Jul',julemat:'Jul',christmas:'Jul'};
+function findRecipe(node){
+  if(!node||typeof node!=='object')return null;
+  if(Array.isArray(node)){for(const n of node){const r=findRecipe(n);if(r)return r}return null}
+  const t=[].concat(node['@type']||[]).map(String);
+  if(t.some(x=>/recipe$/i.test(x)))return node;
+  return findRecipe(node['@graph'])||findRecipe(node.mainEntity)||null;
+}
+function steps(v,out){
+  if(!v)return out;
+  if(typeof v==='string'){const d=new DOMParser().parseFromString('<body>'+v.replace(/<\/(p|li)>|<br\s*\/?>/gi,'\n'),'text/html');for(const l of (d.body.textContent||'').split('\n')){const x=l.replace(/\s+/g,' ').trim();if(x)out.push(x)}return out}
+  if(Array.isArray(v)){for(const x of v)steps(x,out);return out}
+  if(v.itemListElement)return steps(v.itemListElement,out);
+  const x=txt(v.text||v.name||''); if(x)out.push(x); return out;
+}
+function fromLd(rc,url){
+  const ing=[].concat(rc.recipeIngredient||rc.ingredients||[]).map(txt).filter(Boolean);
+  const st=steps(rc.recipeInstructions,[]);
+  const y=[].concat(rc.recipeYield||[]).map(String).join(' '), srv=+(y.match(/\d+/)||[0])[0];
+  const cats=[].concat(rc.recipeCategory||[],rc.keywords?String(rc.keywords).split(','):[]).map(c=>CATMAP[txt(c).toLowerCase()]).filter(Boolean);
+  const t=txt(rc.name)||'Oppskrift';
+  return {t,cat:cats[0]||guessCat(t+' '+ing.join(' ')),srv,tid:dur(rc.totalTime||rc.cookTime||''),ing:ing.join('\n'),steg:st.join('\n').replace(/:\n/g,':\n'),notat:'',kilde:url,fav:false};
+}
+function fromHtml(html,url){
+  const d=new DOMParser().parseFromString(html,'text/html');
+  for(const sc of d.querySelectorAll('script[type="application/ld+json"]')){
+    try{const rc=findRecipe(JSON.parse(sc.textContent.trim()));if(rc){const r=fromLd(rc,url);if(r.ing||r.steg)return r}}catch(e){}
+  }
+  const ing=[...d.querySelectorAll('[itemprop=recipeIngredient],[itemprop=ingredients]')].map(e=>txt(e.textContent)).filter(Boolean);
+  if(ing.length){
+    const st=[...d.querySelectorAll('[itemprop=recipeInstructions]')].flatMap(e=>steps(e.innerHTML,[]));
+    const t=txt(d.querySelector('[itemprop=name]')?.textContent||d.querySelector('h1')?.textContent||d.title);
+    return {t,cat:guessCat(t),srv:0,tid:'',ing:ing.join('\n'),steg:st.join('\n'),notat:'',kilde:url,fav:false};
+  }
+  return null;
+}
+function pageText(html){
+  const d=new DOMParser().parseFromString(html,'text/html');
+  for(const e of d.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,svg,iframe'))e.remove();
+  const main=d.querySelector('article,main,[role=main]')||d.body;
+  for(const e of main.querySelectorAll('br'))e.replaceWith('\n');
+  for(const e of main.querySelectorAll('p,li,h1,h2,h3,h4,div,tr'))e.append('\n');
+  const title=txt(d.querySelector('h1')?.textContent||d.title);
+  const body=(main.textContent||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  if(body[0]!==title)body.unshift(title);
+  return body.join('\n');
+}
+function setUrl(m,busy){urlMsg=m;urlBusy=!!busy;const e=$('#urlMsg');if(e){e.textContent=m;e.className=busy?'busy':'err'}const b=$('#urlGo');if(b){b.disabled=!!busy;b.textContent=busy?'Henter …':'Hent oppskrift'}}
+async function fetchRecipe(){
+  let u=($('#impUrl').value||'').trim(); urlVal=u;
+  if(!u){setUrl('Lim inn en lenke først.');return}
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  try{u=new URL(u).href}catch(e){setUrl('Det ser ikke ut som en gyldig lenke.');return}
+  setUrl('Henter …',true);
+  let html=null;
+  for(const p of PROXIES){try{const h=await grab(p(u),p===PROXIES[0]?6000:12000);if(h&&h.length>500&&/<html|<body|<script/i.test(h)){html=h;break}}catch(e){}}
+  if(!html){setUrl('Fikk ikke hentet siden. Åpne den, kopier teksten og lim den inn under.');return}
+  const r=fromHtml(html,u);
+  const titles=new Set(Object.values(R).map(x=>x.t.toLowerCase()));
+  if(r){
+    parsed=[{...r,on:!titles.has(r.t.toLowerCase()),dup:titles.has(r.t.toLowerCase())}];
+    setUrl('');renderPrev();$('#impPrev').scrollIntoView({block:'nearest',behavior:'smooth'});
+    if(ai){impText=r.t+'\nPorsjoner: '+(r.srv||'')+'\nTid: '+r.tid+'\nIngredienser\n'+r.ing+'\nFremgangsmåte\n'+r.steg;const ta=$('#impTxt');if(ta)ta.value=impText;const au=$('#aiUrl');if(au)au.value=u}
+    return;
+  }
+  impText=pageText(html).slice(0,20000); $('#impTxt').value=impText;
+  const au=$('#aiUrl'); if(au)au.value=u;
+  parsed=parseImport(impText).slice(0,1).map(x=>({...x,kilde:u}));
+  renderPrev();
+  setUrl(ai?'Siden hadde ingen ferdig oppskriftsdata. Teksten er lagt inn under – trykk «Les og skriv om» så rydder Claude den.':'Siden hadde ingen ferdig oppskriftsdata. Teksten er lagt inn under – sjekk forhåndsvisningen og rett etterpå.');
+}
+
 async function aiImport(){
   const txt=impText.trim(), url=($('#aiUrl')?.value||'').trim();
   if(!txt&&!aiImgs.length){setMsg('Lim inn tekst eller velg bilder først.');return}
@@ -496,6 +589,7 @@ $('#pane').addEventListener('click',async e=>{
 });
 $('#pane').addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.id==='urlForm'){if(!urlBusy)fetchRecipe();return}
   const v=id=>$('#f-'+id).value.trim();
   const t=v('t'); if(!t){$('#f-t').focus();return}
   const old=mode==='edit'?R[cur]:null, now=Date.now();
