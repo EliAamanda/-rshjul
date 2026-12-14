@@ -520,7 +520,7 @@ const timer=setTimeout(()=>{if(backend!=='db')useLocal('Lagres bare i denne nett
   try{
     db=window.claude?.use?await window.claude.use('db'):null;
   }catch(e){db=null}
-  if(!db){clearTimeout(timer);useLocal('Lagres bare i denne nettleseren. Logg inn for å ha oppskriftene på alle enhetene dine.');return}
+  if(!db){clearTimeout(timer);useLocal(window.claude?'Lagres bare i denne nettleseren. Logg inn for å ha oppskriftene på alle enhetene dine.':'Lagres i denne nettleseren på denne enheten.');return}
   let first=true;
   db.collection('recipes').onSnapshot(snap=>{
     clearTimeout(timer); backend='db';
