@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eli sine favoritter</title>
-<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Tekst og bilder fra nettsider og andre apper kan importeres, og Claude kan hente ut og skrive om oppskrifter, for eksempel oversette eller gjøre dem vegetariske. Brun toppstripe med blå knapper og detaljer, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
+<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Tekst og bilder fra nettsider og andre apper kan importeres, og Claude kan hente ut og skrive om oppskrifter, for eksempel oversette eller gjøre dem vegetariske. Livlig kastanjebrun toppstripe med klare blå knapper og detaljer, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#fbf8f3,#1b1712);--ink:light-dark(#2a2119,#f1e9de);--mut:light-dark(#75685a,#b5a795);
---red:light-dark(#2f5d8a,#4f7fb0);--redd:light-dark(#234a70,#3f6c9c);--on:#fff;--hd:light-dark(#5c4632,#2e241a);
---yel:#9cc3e6;--line:light-dark(#e8dfd2,#3a3127);--card:light-dark(#f4eee4,#251f18);--sel:light-dark(#e3ecf5,#22303f)}
+--bg:light-dark(#fffaf4,#1c140e);--ink:light-dark(#2b1a0f,#f7ece2);--mut:light-dark(#7a5f4c,#c2a994);
+--red:light-dark(#1769d6,#2672e0);--redd:light-dark(#0f54b0,#1769d6);--on:#fff;--hd:light-dark(#8a4517,#5a2c0e);
+--yel:#4fc3ff;--line:light-dark(#f0dcc8,#43301f);--card:light-dark(#fff0dd,#2a1c12);--sel:light-dark(#d9e9ff,#16294a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -28,14 +28,14 @@ a{color:var(--red)}
 header{background:var(--hd);color:var(--on);padding:18px max(4vw,16px) 20px}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;max-width:1240px;margin:0 auto}
 header h1{font-size:clamp(30px,4.4vw,46px);flex:1 1 auto}
-header .pri{background:var(--yel);color:#1a2a3a;border-color:var(--yel)}
-header .pri:hover{background:#b6d4ef}
+header .pri{background:var(--yel);color:#06223a;border-color:var(--yel)}
+header .pri:hover{background:#7fd4ff}
 .bar{display:flex;flex-wrap:wrap;gap:10px;max-width:1240px;margin:14px auto 0}
 #q{flex:1 1 240px;min-height:46px;border-radius:10px;border:0;padding:0 14px;background:rgba(255,255,255,.95);color:#1f1715}
 #q::placeholder{color:#7a6a64}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex:1 1 100%}
 .chip{flex:none;min-height:36px;border-radius:99px;padding:0 14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:var(--on);font-weight:500}
-.chip[aria-pressed=true]{background:#fff;color:#5c4632;border-color:#fff}
+.chip[aria-pressed=true]{background:#fff;color:#8a4517;border-color:#fff}
 main{flex:1;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);max-width:1240px;width:100%;margin:0 auto;min-height:0}
 #list{border-right:1px solid var(--line);overflow:auto;padding:10px max(1vw,8px) 24px}
 #list .cnt{color:var(--mut);font-size:14px;padding:6px 10px}
