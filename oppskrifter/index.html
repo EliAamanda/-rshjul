@@ -123,7 +123,7 @@ textarea{resize:vertical;line-height:1.5}
 
 <script>
 {
-const CATS=['Middag','Frokost','Lunsj','Suppe','Salat','Bakst','Dessert','Drikke','Tilbehør','Annet'];
+const CATS=['Middag','Frokost','Lunsj','Suppe','Salat','Bakst','Dessert','Drikke','Tilbehør','Jul','Annet'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let R={};            // id -> recipe
@@ -265,7 +265,7 @@ const H_NOTE=/^(notater?|tips|merknad|notes?)\s*:?$/i;
 const BUL=/^\s*(?:[-–•*·○●▪◦☐☑✓✔]|\[[ xX]?\])\s*/, NUMD=/^\s*\d{1,2}\s*[.)]\s+/;
 function guessCat(t){
   const k=t.toLowerCase();
-  const m=[['Frokost',/frokost|grøt|smoothie|omelett|pannekake|granola|müsli/],['Suppe',/suppe|soup/],['Salat',/salat/],['Dessert',/kake|is\b|pudding|mousse|dessert|pai|terte|sjokolade|tiramisu|trifle/],['Bakst',/brød|bolle|rundstykk|boller|vaffel|lefse|kjeks|muffins|scones|pizza ?deig|baguett|focaccia|lompe/],['Drikke',/drikke|saft|te\b|kaffe|toddy|gløgg|lemonade|cocktail/],['Tilbehør',/saus|dressing|pesto|dip\b|tilbehør|chutney|syltet|potetmos/]];
+  const m=[['Jul',/\bjul|ribbe|pinnekjøtt|lutefisk|risengrynsgrøt|riskrem|pepperkake|sandkake|krumkake|goro|fattigmann|sirupsnipp|smultring|kransekake|multekrem|gløgg|lussekatt|serinakake|berlinerkrans|medisterkake|julepølse|syltelabb|rødkål|surkål/],['Frokost',/frokost|grøt|smoothie|omelett|pannekake|granola|müsli/],['Suppe',/suppe|soup/],['Salat',/salat/],['Dessert',/kake|is\b|pudding|mousse|dessert|pai|terte|sjokolade|tiramisu|trifle/],['Bakst',/brød|bolle|rundstykk|boller|vaffel|lefse|kjeks|muffins|scones|pizza ?deig|baguett|focaccia|lompe/],['Drikke',/drikke|saft|te\b|kaffe|toddy|gløgg|lemonade|cocktail/],['Tilbehør',/saus|dressing|pesto|dip\b|tilbehør|chutney|syltet|potetmos/]];
   for(const [c,r] of m) if(r.test(k)) return c;
   return 'Middag';
 }
