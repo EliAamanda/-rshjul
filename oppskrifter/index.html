@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oppskriftene mine</title>
-<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Tekst og bilder fra nettsider og andre apper kan importeres, og Claude kan hente ut og skrive om oppskrifter, for eksempel oversette eller gjøre dem vegetariske. Rød toppstripe, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
+<title>Elis favoritter</title>
+<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Tekst og bilder fra nettsider og andre apper kan importeres, og Claude kan hente ut og skrive om oppskrifter, for eksempel oversette eller gjøre dem vegetariske. Jordfarger med valnøttbrun toppstripe, terrakotta og oker, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#1a1311);--ink:light-dark(#1f1715,#f5ece8);--mut:light-dark(#6d5f5a,#b9a9a3);
---red:light-dark(#c9361f,#e0573e);--redd:light-dark(#a82a16,#c9442d);--on:#fff;
---yel:#f4b73a;--line:light-dark(#eadfdb,#3a2c28);--card:light-dark(#fbf6f4,#241a17);--sel:light-dark(#fde9e3,#3a221c)}
+--bg:light-dark(#fbf8f3,#1b1712);--ink:light-dark(#2a2119,#f1e9de);--mut:light-dark(#75685a,#b5a795);
+--red:light-dark(#9a5b34,#c98a5c);--redd:light-dark(#7a4526,#a86b42);--on:#fff;--hd:light-dark(#5c4632,#2e241a);
+--yel:#d4a24c;--line:light-dark(#e8dfd2,#3a3127);--card:light-dark(#f4eee4,#251f18);--sel:light-dark(#efe3d2,#3a2d20)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -20,21 +20,22 @@ h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.0
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+a{color:var(--red)}
 .pri{background:var(--red);color:var(--on);border-color:var(--red)}
 .pri:hover{background:var(--redd)}
 .ghost{background:transparent;border-color:transparent}
 .ghost:hover{background:var(--sel)}
-header{background:var(--red);color:var(--on);padding:18px max(4vw,16px) 20px}
+header{background:var(--hd);color:var(--on);padding:18px max(4vw,16px) 20px}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;max-width:1240px;margin:0 auto}
 header h1{font-size:clamp(30px,4.4vw,46px);flex:1 1 auto}
 header .pri{background:var(--yel);color:#2a1a08;border-color:var(--yel)}
-header .pri:hover{background:#ffc95a}
+header .pri:hover{background:#e2b465}
 .bar{display:flex;flex-wrap:wrap;gap:10px;max-width:1240px;margin:14px auto 0}
 #q{flex:1 1 240px;min-height:46px;border-radius:10px;border:0;padding:0 14px;background:rgba(255,255,255,.95);color:#1f1715}
 #q::placeholder{color:#7a6a64}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex:1 1 100%}
 .chip{flex:none;min-height:36px;border-radius:99px;padding:0 14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:var(--on);font-weight:500}
-.chip[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
+.chip[aria-pressed=true]{background:#fff;color:#5c4632;border-color:#fff}
 main{flex:1;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);max-width:1240px;width:100%;margin:0 auto;min-height:0}
 #list{border-right:1px solid var(--line);overflow:auto;padding:10px max(1vw,8px) 24px}
 #list .cnt{color:var(--mut);font-size:14px;padding:6px 10px}
@@ -112,7 +113,7 @@ textarea{resize:vertical;line-height:1.5}
 <body>
 <header>
  <div class="top">
-  <h1>Oppskriftene mine</h1>
+  <h1>Elis favoritter</h1>
   <button id="impBtn" type="button" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Importer</button>
   <button class="pri" id="newBtn" type="button">+ Ny oppskrift</button>
  </div>
