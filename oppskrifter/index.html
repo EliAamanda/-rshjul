@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Oppskriftene mine</title>
-<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Rød toppstripe, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
+<meta name="claude:search" content="En personlig oppskriftsbok der du skriver inn, søker i og samler dine egne oppskrifter. Hver oppskrift har ingredienser, fremgangsmåte, kategori, tid og porsjoner, og ingrediensene kan skaleres til flere eller færre porsjoner. Tekst fra andre apper kan limes inn og importeres som oppskrifter. Rød toppstripe, liste over oppskrifter til venstre og valgt oppskrift til høyre, som en digital kokebok eller recipe box.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +74,15 @@ input[type=text],input[type=number],select,textarea{width:100%;min-height:46px;b
 textarea{resize:vertical;line-height:1.5}
 .chk{display:flex;align-items:center;gap:10px;font-weight:500}
 .chk input{width:22px;height:22px;accent-color:var(--red)}
+.imp{display:grid;gap:12px;max-width:900px}
+.prev{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.prev li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,150px);gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:10px 14px}
+.prev li.off{opacity:.55}
+.prev b{display:block;font-weight:600}
+.prev span{color:var(--mut);font-size:14px}
+.prev input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.prev select{min-height:40px;padding:6px 8px}
+@media(max-width:520px){.prev li{grid-template-columns:auto minmax(0,1fr)}.prev select{grid-column:2}}
 .empty{display:grid;justify-items:center;text-align:center;gap:14px;padding:clamp(20px,6vw,60px) 0}
 .empty h2{font-size:clamp(28px,4vw,40px)}
 .empty p{max-width:44ch;color:var(--mut);margin:0}
@@ -97,6 +106,7 @@ textarea{resize:vertical;line-height:1.5}
 <header>
  <div class="top">
   <h1>Oppskriftene mine</h1>
+  <button id="impBtn" type="button" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Importer</button>
   <button class="pri" id="newBtn" type="button">+ Ny oppskrift</button>
  </div>
  <div class="bar">
@@ -198,6 +208,7 @@ const POT=`<svg viewBox="0 0 320 200" aria-hidden="true"><ellipse cx="160" cy="1
 function renderPane(){
   const p=$('#pane');
   $('#main').classList.toggle('open',mode!=='view'||!!R[cur]);
+  if(mode==='import') return renderImport();
   if(mode!=='view') return renderForm();
   const r=R[cur];
   if(!r){
@@ -246,6 +257,101 @@ function renderForm(){
   </form>`;
   $('#f-t').focus();
 }
+/* ---------- import ---------- */
+let impText='', parsed=[];
+const H_ING=/^(ingredienser|ingrediensar|ingredients|du trenger|dette trenger du)\s*:?$/i;
+const H_STEG=/^(fremgangsmåte|framgangsmåte|slik gjør du|slik gjer du|instruksjoner|oppskrift|steg|metode|method|instructions|directions)\s*:?$/i;
+const H_NOTE=/^(notater?|tips|merknad|notes?)\s*:?$/i;
+const BUL=/^\s*(?:[-–•*·○●▪◦☐☑✓✔]|\[[ xX]?\])\s*/, NUMD=/^\s*\d{1,2}\s*[.)]\s+/;
+function guessCat(t){
+  const k=t.toLowerCase();
+  const m=[['Frokost',/frokost|grøt|smoothie|omelett|pannekake|granola|müsli/],['Suppe',/suppe|soup/],['Salat',/salat/],['Dessert',/kake|is\b|pudding|mousse|dessert|pai|terte|sjokolade|tiramisu|trifle/],['Bakst',/brød|bolle|rundstykk|boller|vaffel|lefse|kjeks|muffins|scones|pizza ?deig|baguett|focaccia|lompe/],['Drikke',/drikke|saft|te\b|kaffe|toddy|gløgg|lemonade|cocktail/],['Tilbehør',/saus|dressing|pesto|dip\b|tilbehør|chutney|syltet|potetmos/]];
+  for(const [c,r] of m) if(r.test(k)) return c;
+  return 'Middag';
+}
+function parseBlock(lines0){
+  const L=lines0.map(l=>l.replace(/\s+$/,'')).filter((l,i,a)=>l.trim()||(i&&a[i-1].trim()));
+  while(L.length&&!L[0].trim())L.shift();
+  if(!L.length)return null;
+  const r={t:L.shift().replace(BUL,'').replace(/^#+\s*/,'').replace(/:$/,'').trim(),cat:'',srv:0,tid:'',kilde:'',fav:false};
+  const ing=[],steg=[],note=[]; let sec=null;
+  for(const raw of L){
+    const l=raw.trim(); if(!l)continue;
+    let m;
+    if(H_ING.test(l)){sec='i';continue}
+    if(H_STEG.test(l)){sec='s';continue}
+    if(H_NOTE.test(l)){sec='n';continue}
+    if(m=l.match(/^(porsjoner|porsjonar|antall|serves|servings|til)\s*:?\s*(\d+)/i)){r.srv=+m[2];continue}
+    if(m=l.match(/^(\d+)\s*(porsjoner|porsjonar|pers\.?|personer)\s*$/i)){r.srv=+m[1];continue}
+    if(m=l.match(/^(tid|tidsbruk|koketid|time)\s*:\s*(.+)$/i)){r.tid=m[2];continue}
+    if(m=l.match(/^(kilde|fra|source)\s*:\s*(.+)$/i)){r.kilde=m[2];continue}
+    if(/^https:\/\/\S+$/.test(l)&&!r.kilde){r.kilde=l;continue}
+    if(m=l.match(/^(kategori|category)\s*:\s*(.+)$/i)){const c=CATS.find(c=>c.toLowerCase()===m[2].trim().toLowerCase());if(c){r.cat=c;continue}}
+    const clean=l.replace(NUMD,'').replace(BUL,'');
+    if(sec==='i'){ing.push(clean);continue}
+    if(sec==='s'){steg.push(clean);continue}
+    if(sec==='n'){note.push(l);continue}
+    // ingen overskrifter: gjett
+    const isIng=NUM.test(clean)&&clean.length<60 || BUL.test(l)&&clean.length<45 && !/[.!]$/.test(clean) || /:$/.test(clean)&&clean.length<30;
+    if(NUMD.test(l)||!isIng&&clean.length>=45||/[.!]$/.test(clean)&&clean.split(' ').length>4) steg.push(clean);
+    else if(isIng||clean.length<45&&!steg.length) ing.push(clean);
+    else steg.push(clean);
+  }
+  r.ing=ing.join('\n');r.steg=steg.join('\n');r.notat=note.join('\n');
+  if(!r.cat)r.cat=guessCat(r.t+' '+r.ing);
+  return r;
+}
+function parseImport(txt){
+  const all=txt.replace(/\r/g,'').split('\n');
+  const blocks=[]; let b=[], blank=0;
+  for(const l of all){
+    if(/^\s*(-{3,}|={3,}|\*{3,}|_{3,})\s*$/.test(l)){if(b.length)blocks.push(b);b=[];blank=0;continue}
+    if(!l.trim()){blank++;if(blank>=2&&b.length){blocks.push(b);b=[]}else b.push(l);continue}
+    const t=l.trim();
+    const titleish=blank===1&&t.length<40&&!/[.:!?,]$/.test(t)&&!NUM.test(t)&&!BUL.test(l)&&!NUMD.test(l)&&!H_ING.test(t)&&!H_STEG.test(t)&&!H_NOTE.test(t)&&!/^(porsjon|tid|kilde|kategori)/i.test(t);
+    if(titleish&&b.filter(x=>x.trim()).length>=2){blocks.push(b);b=[]}
+    blank=0;b.push(l);
+  }
+  if(b.length)blocks.push(b);
+  // flere oppskrifter med egen «Ingredienser»-overskrift i samme blokk: del før tittelen
+  const out=[];
+  for(const bl of blocks){
+    const idx=bl.map((l,i)=>H_ING.test(l.trim())?i:-1).filter(i=>i>0);
+    let start=0;
+    for(const i of idx.slice(1)){
+      let t=i-1; while(t>start&&!bl[t].trim())t--;
+      out.push(bl.slice(start,t)); start=t;
+    }
+    out.push(bl.slice(start));
+  }
+  const titles=new Set(Object.values(R).map(r=>r.t.toLowerCase()));
+  return out.map(parseBlock).filter(r=>r&&r.t).map(r=>({...r,on:!titles.has(r.t.toLowerCase()),dup:titles.has(r.t.toLowerCase())}));
+}
+function renderPrev(){
+  const n=parsed.filter(r=>r.on).length;
+  $('#impPrev').innerHTML=parsed.length?parsed.map((r,i)=>{
+    const ni=lines(r.ing).length, ns=lines(r.steg).length;
+    return `<li class="${r.on?'':'off'}"><input type="checkbox" id="imp-on-${i}" data-i="${i}"${r.on?' checked':''} aria-label="Ta med ${esc(r.t)}">
+    <label for="imp-on-${i}" style="font-weight:400"><b>${esc(r.t)}</b><span>${ni} ingrediens${ni===1?'':'er'} · ${ns} steg${r.srv?' · '+r.srv+' porsj.':''}${r.tid?' · '+esc(r.tid):''}${r.dup?' · finnes fra før':''}</span></label>
+    <select id="imp-cat-${i}" data-c="${i}" aria-label="Kategori for ${esc(r.t)}">${CATS.map(c=>`<option${c===r.cat?' selected':''}>${c}</option>`).join('')}</select></li>`}).join('')
+   :'<li><span>Lim inn tekst over, så ser du oppskriftene her før de lagres.</span></li>';
+  const b=$('#impGo'); b.disabled=!n; b.textContent=n?`Importer ${n} oppskrift${n===1?'':'er'}`:'Importer';
+}
+function renderImport(){
+  $('#pane').innerHTML=`<button class="ghost back" type="button" data-act="cancel">← Avbryt</button>
+  <div class="imp">
+   <h2 style="font-size:clamp(30px,4vw,44px)">Importer oppskrifter</h2>
+   <p class="hint" style="margin:0;font-size:16px">Kopier fra Microsoft To Do, Notater, e-post eller en nettside og lim inn her. Første linje blir navnet. Linjer som «Ingredienser» og «Fremgangsmåte» sorterer resten; uten dem gjetter siden ut fra mengder og setninger. Flere oppskrifter skilles med en tom linje før navnet, eller med en linje med ---. Sjekk forhåndsvisningen før du lagrer.</p>
+   <label>Tekst<textarea id="impTxt" rows="12" placeholder="Lasagne&#10;Porsjoner: 4&#10;Ingredienser&#10;400 g kjøttdeig&#10;1 boks hakkede tomater&#10;Fremgangsmåte&#10;Brun kjøttdeigen.&#10;Lag lag med plater og saus.&#10;&#10;&#10;Pannekaker&#10;…">${esc(impText)}</textarea></label>
+   <label>Eller velg en tekstfil<input id="impFile" type="file" accept=".txt,.md,text/plain"></label>
+   <h3 style="font-size:22px;margin-top:8px">Forhåndsvisning</h3>
+   <ul class="prev" id="impPrev"></ul>
+   <p class="hint" style="margin:0">Du kan rette opp hver oppskrift med «Rediger» etterpå.</p>
+   <div class="acts"><button class="pri" id="impGo" type="button" data-act="impgo">Importer</button><button type="button" data-act="cancel">Avbryt</button></div>
+  </div>`;
+  parsed=parseImport(impText); renderPrev(); $('#impTxt').focus();
+}
+
 function render(){renderChips();renderList();if(mode==='view')renderPane()}
 
 function flash(msg,undo){
@@ -262,6 +368,18 @@ const asText=r=>[r.t,'',r.srv?`Porsjoner: ${r.srv}`:'',r.tid?`Tid: ${r.tid}`:'',
 
 /* ---------- hendelser ---------- */
 $('#newBtn').addEventListener('click',()=>{mode='new';renderPane()});
+$('#impBtn').addEventListener('click',()=>{mode='import';renderPane()});
+$('#pane').addEventListener('input',e=>{
+  if(e.target.id==='impTxt'){impText=e.target.value;const old=parsed;parsed=parseImport(impText);parsed.forEach((r,i)=>{if(old[i]&&old[i].t===r.t){r.on=old[i].on;if(old[i].catSet){r.cat=old[i].cat;r.catSet=1}}});renderPrev()}
+});
+$('#pane').addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset.i!=null){parsed[+t.dataset.i].on=t.checked;renderPrev()}
+  else if(t.dataset.c!=null){const r=parsed[+t.dataset.c];r.cat=t.value;r.catSet=1}
+  else if(t.id==='impFile'&&t.files[0]){
+    try{const txt=await t.files[0].text();impText=impText.trim()?impText.trim()+'\n\n\n'+txt:txt;$('#impTxt').value=impText;parsed=parseImport(impText);renderPrev()}catch(err){flash('Klarte ikke å lese filen')}
+  }
+});
 $('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
 $('#chips').addEventListener('click',e=>{
   const b=e.target.closest('.chip'); if(!b)return;
@@ -277,6 +395,12 @@ $('#pane').addEventListener('click',async e=>{
   if(a==='new'){mode='new';renderPane()}
   else if(a==='back'){select(null)}
   else if(a==='cancel'){mode='view';renderPane()}
+  else if(a==='impgo'){
+    const go=parsed.filter(x=>x.on); if(!go.length)return;
+    const now=Date.now(); let first=null;
+    for(const [i,x] of go.entries()){const {on,dup,catSet,...rest}=x;const rec={...rest,id:newId()+i,c:now+i,u:now+i};first=first||rec.id;await put(rec)}
+    impText='';parsed=[];select(first);flash(`${go.length} oppskrift${go.length===1?'':'er'} importert`);
+  }
   else if(a==='edit'){mode='edit';renderPane()}
   else if(a==='plus'||a==='minus'){
     const base=+r.srv, next=Math.max(1,Math.round(base*factor)+(a==='plus'?1:-1));
